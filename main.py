@@ -12,10 +12,7 @@ try:
 except ImportError:
     JWTManager = None
 
-try:
-    from app.routers.github import github_bp
-except ImportError:
-    github_bp = None
+from app.routers.github import github_bp
 
 try:
     from app.routers.tasks import tasks_bp
@@ -47,11 +44,12 @@ def create_app() -> Flask:
     )
     is_https = frontend_url.startswith("https://")
 
-    app.config["SQLALCHEMY_DATABASE_URI"] = getattr(
-        settings,
-        "SQLALCHEMY_DATABASE_URI",
-        os.environ.get("DATABASE_URL", "sqlite:///focusflow.db"),
+    raw_db_url = os.environ.get("DATABASE_URL") or getattr(
+        settings, "SQLALCHEMY_DATABASE_URI", "sqlite:///focusflow.db"
     )
+    if raw_db_url.startswith("postgres://"):
+        raw_db_url = "postgresql://" + raw_db_url[len("postgres://"):]
+    app.config["SQLALCHEMY_DATABASE_URI"] = raw_db_url
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     app.config["SECRET_KEY"] = getattr(settings, "JWT_SECRET_KEY", "focusflow-secret")
     app.config["JWT_SECRET_KEY"] = getattr(
@@ -96,8 +94,7 @@ def create_app() -> Flask:
 
     app.register_blueprint(auth_bp, url_prefix="/api")
 
-    if github_bp is not None:
-        app.register_blueprint(github_bp, url_prefix="/api/github")
+    app.register_blueprint(github_bp, url_prefix="/api/github")
     if tasks_bp is not None:
         app.register_blueprint(tasks_bp, url_prefix="/api/tasks")
     if projects_bp is not None:
