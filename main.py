@@ -44,11 +44,12 @@ def create_app() -> Flask:
     )
     is_https = frontend_url.startswith("https://")
 
-    app.config["SQLALCHEMY_DATABASE_URI"] = getattr(
-        settings,
-        "SQLALCHEMY_DATABASE_URI",
-        os.environ.get("DATABASE_URL", "sqlite:///focusflow.db"),
+    raw_db_url = os.environ.get("DATABASE_URL") or getattr(
+        settings, "SQLALCHEMY_DATABASE_URI", "sqlite:///focusflow.db"
     )
+    if raw_db_url.startswith("postgres://"):
+        raw_db_url = "postgresql://" + raw_db_url[len("postgres://"):]
+    app.config["SQLALCHEMY_DATABASE_URI"] = raw_db_url
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     app.config["SECRET_KEY"] = getattr(settings, "JWT_SECRET_KEY", "focusflow-secret")
     app.config["JWT_SECRET_KEY"] = getattr(
